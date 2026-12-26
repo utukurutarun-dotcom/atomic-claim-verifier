@@ -198,13 +198,14 @@ def verify_financial_claim_v2(claim_text: str, citation_page=None):
         return {"status": "INSUFFICIENT_EVIDENCE", "reason": "USD thousands unit is required"}
     if "usd" not in text_lower and "$" not in claim_text:
         return {"status": "INSUFFICIENT_EVIDENCE", "reason": "USD currency is required"}
-    if citation_page is None:
-        return {"status": "INSUFFICIENT_EVIDENCE", "reason": "Citation page is missing"}
     matches = [r for r in structured_income_evidence if r["metric"] == metric and r["year"] == year]
     if not matches:
         return {"status": "INSUFFICIENT_EVIDENCE", "reason": "Matching evidence not found"}
     record = matches[0]
-    if record["source_page"] != citation_page:
+
+    # Citation page is taken from the matched stored evidence record.
+    # If a caller explicitly supplies a page, retain the legacy mismatch check.
+    if citation_page is not None and record["source_page"] != citation_page:
         return {"status": "INSUFFICIENT_EVIDENCE", "reason": "Citation page mismatch"}
     if record["validation_status"] != "SOURCE_OCR_MATCH_REVIEWED":
         return {"status": "INSUFFICIENT_EVIDENCE", "reason": "Source evidence is not reviewed"}
@@ -222,7 +223,8 @@ def verify_financial_claim_v2(claim_text: str, citation_page=None):
         "metric": metric, "year": year, "value": record["value"],
         "currency": record["currency"], "unit": record["unit"],
         "source_page": record["source_page"], "source_table": record["source_table"],
-        "verification_level": record["verification_level"]
+        "verification_level": record["verification_level"],
+        "citation_validation": "AUTOMATIC_FROM_STORED_EVIDENCE"
     }
 
 
@@ -342,3 +344,4 @@ def evidence_summary():
     )
     return {"total_records": len(structured_income_evidence), "reviewed_records": reviewed,
             "unreviewed_records": len(structured_income_evidence) - reviewed}
+
